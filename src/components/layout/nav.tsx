@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Map,
   Megaphone,
+  MessageSquare,
   ShieldAlert,
   Users,
   type LucideIcon,
@@ -34,6 +35,7 @@ const dispatcherItems: DispatcherNavItem[] = [
 
 const taskerItems = [
   { href: "/my-tasks", label: t("nav.myTasks"), icon: ClipboardList },
+  { href: "/communication", label: t("nav.comms"), icon: MessageSquare },
   { href: "/my-grievances", label: t("nav.myGrievances"), icon: ShieldAlert },
 ];
 
@@ -123,7 +125,13 @@ export function DispatcherBottomNav() {
   );
 }
 
-export function TaskerNav({ orientation = "bottom" }: { orientation?: "bottom" | "top" }) {
+export function TaskerNav({
+  orientation = "bottom",
+  unread = 0,
+}: {
+  orientation?: "bottom" | "top";
+  unread?: number;
+}) {
   const pathname = usePathname();
   return (
     <nav
@@ -136,7 +144,7 @@ export function TaskerNav({ orientation = "bottom" }: { orientation?: "bottom" |
     >
       <div
         className={cn(
-          orientation === "bottom" && "mx-auto grid w-full grid-cols-2",
+          orientation === "bottom" && "mx-auto grid w-full grid-cols-3",
           orientation === "top" && "flex gap-1",
         )}
       >
@@ -163,10 +171,20 @@ export function TaskerNav({ orientation = "bottom" }: { orientation?: "bottom" |
                   aria-hidden
                 />
               ) : null}
-              <Icon
-                className={cn("size-5", orientation === "top" && "size-4", active && "stroke-[2.4]")}
-                aria-hidden
-              />
+              <span className="relative">
+                <Icon
+                  className={cn("size-5", orientation === "top" && "size-4", active && "stroke-[2.4]")}
+                  aria-hidden
+                />
+                {item.href === "/communication" && unread > 0 ? (
+                  <span
+                    className="absolute -right-2.5 -top-1.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold leading-none text-white"
+                    aria-label={`${unread} unread`}
+                  >
+                    {unread > 9 ? "9+" : unread}
+                  </span>
+                ) : null}
+              </span>
               <span>{item.label}</span>
             </Link>
           );

@@ -13,10 +13,12 @@ live location, upload proof photos, message dispatch, and file grievances.
   limited to one organization.
 - **Dispatcher console** — dashboard with Kanban/list views, filters, live map, task CRUD with
   address geocoding and a draggable map pin, tasker management and invites, task timeline,
-  per-task messaging, broadcasts, and a grievance queue.
+  per-task messaging, broadcasts, a communication feed that archives read items, and a
+  grievance queue.
 - **Tasker PWA** — My Tasks with newest-assignment highlighting and realtime alerts, status
-  workflow, directions, live location sharing, photo capture/compression, messaging, and
-  grievance filing. Installable with offline caching and a queued-write sync.
+  workflow, directions, live location sharing, photo capture/compression, a Communication hub
+  with broadcasts and per-task dispatch threads, and grievance filing. Installable with offline
+  caching and a queued-write sync.
 - **Realtime** — one Durable Object per organization using the WebSocket Hibernation API, with
   signed short-lived socket tokens, reconnect/backoff, and polling fallback.
 - **Cloudflare-native data** — D1 via Drizzle, R2 for files behind an authenticated proxy,

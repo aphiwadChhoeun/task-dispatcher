@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardList, Megaphone, Plus, ShieldAlert } from "lucide-react";
+import { ClipboardList, Megaphone, MessageSquare, Plus, ShieldAlert } from "lucide-react";
 import { PageHeader, SectionHeading } from "@/components/ui/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -57,16 +57,36 @@ export default async function MyTasksPage() {
             : "You are all caught up."
         }
         actions={
-          <Link href="/my-grievances" className={buttonVariants({ variant: "outline", size: "sm" })}>
-            <ShieldAlert className="size-4" aria-hidden />
-            Grievances
-          </Link>
+          <>
+            <Link
+              href="/communication"
+              className={buttonVariants({ variant: "outline", size: "sm", className: "whitespace-nowrap" })}
+            >
+              <MessageSquare className="size-4" aria-hidden />
+              Communication
+            </Link>
+            <Link href="/my-grievances" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+              <ShieldAlert className="size-4" aria-hidden />
+              Grievances
+            </Link>
+          </>
         }
       />
 
       {announcements.length > 0 ? (
         <section aria-labelledby="announcements-heading" className="space-y-2.5">
-          <SectionHeading id="announcements-heading" title="Dispatch announcements" />
+          <SectionHeading
+            id="announcements-heading"
+            title="Dispatch announcements"
+            action={
+              <Link
+                href="/communication"
+                className="inline-flex min-h-8 items-center gap-0.5 text-xs font-semibold text-primary hover:underline"
+              >
+                All communication
+              </Link>
+            }
+          />
           {announcements.slice(0, 2).map(({ announcement, senderName, readAt }) => (
             <div
               key={announcement.id}

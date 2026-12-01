@@ -180,7 +180,7 @@ export default async function TaskerTaskPage({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="messages" className="scroll-mt-24">
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2">
             <MessageSquare className="size-4" aria-hidden />

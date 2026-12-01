@@ -8,9 +8,12 @@ import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { NotificationPermission } from "@/components/pwa/notification-permission";
 import { OfflineSync } from "@/components/pwa/offline-sync";
 import { countActiveMembershipsForUser } from "@/features/auth/queries";
+import { countUnreadAnnouncements } from "@/features/announcements/queries";
+import { countUnreadMessagesForTasker } from "@/features/messaging/queries";
 import { requireTasker } from "@/features/auth/session";
 import { OrganizationLogo } from "@/features/organizations/components/organization-logo";
 import { organizationThemeStyle } from "@/features/organizations/theme";
+import { getDb } from "@/lib/db";
 import { config } from "@/config";
 import { initials } from "@/lib/utils";
 
@@ -22,7 +25,13 @@ export const metadata: Metadata = {
 
 export default async function TaskerLayout({ children }: { children: ReactNode }) {
   const { user, organization } = await requireTasker();
-  const membershipCount = await countActiveMembershipsForUser(user.id);
+  const db = getDb();
+  const [membershipCount, unreadBroadcasts, unreadMessages] = await Promise.all([
+    countActiveMembershipsForUser(user.id),
+    countUnreadAnnouncements(db, user.orgId, user.id),
+    countUnreadMessagesForTasker(db, user.orgId, user.id),
+  ]);
+  const unread = unreadBroadcasts + unreadMessages;
 
   return (
     <div className="min-h-dvh" style={organizationThemeStyle(organization)}>
@@ -73,7 +82,7 @@ export default async function TaskerLayout({ children }: { children: ReactNode }
         {children}
       </main>
 
-      <TaskerNav />
+      <TaskerNav unread={unread} />
       <OfflineSync />
     </div>
   );

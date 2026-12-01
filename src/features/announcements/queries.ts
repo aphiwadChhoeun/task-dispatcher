@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { Db } from "@/lib/db";
 import {
   announcementRecipients,
@@ -8,28 +8,12 @@ import {
   users,
 } from "@/lib/db/schema";
 
-export async function listAnnouncementsForDispatcher(db: Db, orgId: string) {
-  return db
-    .select({
-      announcement: announcements,
-      senderName: users.name,
-      recipients: sql<number>`(
-        SELECT count(*) FROM announcement_recipients ar
-        WHERE ar.announcement_id = ${announcements.id}
-      )`,
-    })
-    .from(announcements)
-    .leftJoin(users, eq(announcements.senderId, users.id))
-    .where(eq(announcements.orgId, orgId))
-    .orderBy(desc(announcements.createdAt))
-    .limit(50);
-}
-
 export async function listAnnouncementsForTasker(
   db: Db,
   orgId: string,
   userId: string,
   limit = 10,
+  markRead = true,
 ) {
   const rows = await db
     .select({
@@ -50,7 +34,7 @@ export async function listAnnouncementsForTasker(
     .orderBy(desc(announcements.createdAt))
     .limit(limit);
 
-  if (rows.length > 0) {
+  if (markRead && rows.length > 0) {
     await db
       .update(announcementRecipients)
       .set({ readAt: new Date() })
@@ -67,6 +51,25 @@ export async function listAnnouncementsForTasker(
   }
 
   return rows;
+}
+
+export async function countUnreadAnnouncements(
+  db: Db,
+  orgId: string,
+  userId: string,
+): Promise<number> {
+  const [row] = await db
+    .select({ n: count(announcementRecipients.announcementId) })
+    .from(announcementRecipients)
+    .where(
+      and(
+        eq(announcementRecipients.orgId, orgId),
+        eq(announcementRecipients.userId, userId),
+        isNull(announcementRecipients.readAt),
+      ),
+    );
+
+  return Number(row?.n ?? 0);
 }
 
 export async function listAllTaskerRecipients(db: Db, orgId: string) {

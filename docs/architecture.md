@@ -89,7 +89,8 @@ D1/SQLite tables (see `src/lib/db/schema.ts`):
   (per-org profile), `sessions`, `invitations`
 - `tasks`, `task_events` (append-only), `task_photos`, `task_attachments`
 - `message_threads`, `messages`, `thread_reads`
-- `announcements`, `announcement_recipients`
+- `announcements`, `announcement_recipients`, `communication_archives` (per-dispatcher
+  dashboard-feed archive; hides read broadcasts and conversations for that user only)
 - `locations`, `tasker_presence` (latest position materialized for map queries)
 - `grievances`, `grievance_comments`, `grievance_attachments`
 - `audit_logs`, `notifications`, `push_subscriptions`, `login_attempts`, `geocode_cache`

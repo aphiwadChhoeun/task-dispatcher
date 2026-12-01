@@ -4,14 +4,28 @@ import {
   Activity,
   ClipboardList,
   MapPin,
+  Megaphone,
+  MessageSquare,
   Plus,
   ShieldAlert,
   Users,
 } from "lucide-react";
 import { PageHeader, SectionHeading } from "@/components/ui/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
+import { StatusBadge } from "@/components/status-badges";
+import {
+  ArchiveItemButton,
+  ArchiveReadButton,
+} from "@/features/communications/components/archive-forms";
+import {
+  listArchivableAnnouncementIds,
+  listArchivableThreadIds,
+  listDispatcherAnnouncements,
+  listDispatcherConversations,
+} from "@/features/communications/queries";
 import { TaskFiltersBar } from "@/features/tasks/components/task-filters";
 import { TaskKanban } from "@/features/tasks/components/task-kanban";
 import { TaskList } from "@/features/tasks/components/task-card";
@@ -29,7 +43,7 @@ import {
 } from "@/features/tasks/queries";
 import { taskFiltersFromSearchParams, taskFiltersToQuery } from "@/features/tasks/schemas";
 import { listGrievances } from "@/features/grievances/queries";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatRelative } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -45,14 +59,36 @@ export default async function DashboardPage({
   const view = filters.view ?? "kanban";
   const db = getDb();
 
-  const [tasks, taskers, presence, stats, unread, openGrievances] = await Promise.all([
+  const [
+    tasks,
+    taskers,
+    presence,
+    stats,
+    unread,
+    openGrievances,
+    broadcasts,
+    conversations,
+    archivableBroadcastIds,
+    archivableThreadIds,
+  ] = await Promise.all([
     listTasks(db, user.orgId, { ...filters, view }),
     listTaskerOptions(db, user.orgId),
     listPresence(db, user.orgId),
     getDashboardStats(db, user.orgId),
     unreadCountsForUser(db, user.orgId, user.id),
     listGrievances(db, user.orgId, { status: "open_queue" }),
+    listDispatcherAnnouncements(db, user.orgId, user.id, { limit: 4 }),
+    listDispatcherConversations(db, user.orgId, user.id, { limit: 4 }),
+    listArchivableAnnouncementIds(db, user.orgId, user.id),
+    listArchivableThreadIds(db, user.orgId, user.id),
   ]);
+  const archivableCount = archivableBroadcastIds.length + archivableThreadIds.length;
+
+  const conversationPreview = (body: string, hasAttachment: boolean) => {
+    const text = body.trim().replace(/\s+/g, " ");
+    if (!text) return hasAttachment ? "Sent an attachment" : "No message text";
+    return text.length > 110 ? `${text.slice(0, 107)}…` : text;
+  };
 
   const activeTasks = await listActiveTasksForMap(db, user.orgId);
   const mapTasks = activeTasks
@@ -162,6 +198,133 @@ export default async function DashboardPage({
           );
         })}
       </div>
+
+      <section aria-labelledby="communications-heading" className="space-y-3">
+        <SectionHeading
+          id="communications-heading"
+          title="Communications"
+          action={
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Link
+                href="/announcements?view=archived"
+                title="Archived broadcasts"
+                className="text-xs font-semibold text-primary hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
+              >
+                View archive
+              </Link>
+              <ArchiveReadButton count={archivableCount} />
+            </div>
+          }
+        />
+        <div className="grid gap-2.5 lg:grid-cols-2">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2.5">
+              <CardTitle className="flex items-center gap-2">
+                <span className="flex size-7 items-center justify-center rounded-lg bg-primary/[0.07] text-primary ring-1 ring-inset ring-primary/10">
+                  <Megaphone className="size-3.5" aria-hidden />
+                </span>
+                Broadcasts
+              </CardTitle>
+              <Link
+                href="/announcements"
+                className="text-[11px] font-semibold text-primary hover:underline"
+              >
+                Manage
+              </Link>
+            </CardHeader>
+            <CardContent className="space-y-2 pt-0">
+              {broadcasts.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-border bg-card/40 px-3 py-4 text-xs text-muted-foreground">
+                  No broadcasts to review.
+                </p>
+              ) : (
+                broadcasts.map((row) => {
+                  const readLabel =
+                    row.recipients === 0
+                      ? "No recipients"
+                      : row.fullyRead
+                        ? "Read by all"
+                        : `${row.readCount}/${row.recipients} read`;
+                  return (
+                    <div
+                      key={row.announcement.id}
+                      className="rounded-xl border border-border/70 bg-muted/20 p-3"
+                    >
+                      <p className="line-clamp-2 text-sm leading-relaxed">
+                        {row.announcement.body}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {row.senderName ?? "Dispatch"} ·{" "}
+                          {formatRelative(row.announcement.createdAt)}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant={row.fullyRead ? "muted" : "default"}>{readLabel}</Badge>
+                          {row.fullyRead ? (
+                            <ArchiveItemButton kind="announcement" id={row.announcement.id} />
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2.5">
+              <CardTitle className="flex items-center gap-2">
+                <span className="flex size-7 items-center justify-center rounded-lg bg-primary/[0.07] text-primary ring-1 ring-inset ring-primary/10">
+                  <MessageSquare className="size-3.5" aria-hidden />
+                </span>
+                Messages
+              </CardTitle>
+              <Link href="/tasks" className="text-[11px] font-semibold text-primary hover:underline">
+                Tasks
+              </Link>
+            </CardHeader>
+            <CardContent className="space-y-2 pt-0">
+              {conversations.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-border bg-card/40 px-3 py-4 text-xs text-muted-foreground">
+                  No task conversations yet.
+                </p>
+              ) : (
+                conversations.map((row) => (
+                  <div
+                    key={row.threadId}
+                    className="rounded-xl border border-border/70 bg-muted/20 p-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <Link href={`/tasks/${row.taskId}`} className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">{row.taskTitle}</p>
+                        <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                          <span className="font-medium text-foreground/70">
+                            {row.lastSenderName ?? "Dispatch"}:
+                          </span>{" "}
+                          {conversationPreview(row.lastBody, row.hasAttachment)}
+                        </p>
+                      </Link>
+                      {row.unreadCount > 0 ? (
+                        <Badge>{row.unreadCount} new</Badge>
+                      ) : (
+                        <ArchiveItemButton kind="message_thread" id={row.threadId} />
+                      )}
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                      <StatusBadge
+                        status={row.taskStatus}
+                        className="px-2 py-0 text-[10px]"
+                      />
+                      <span>{formatRelative(row.lastMessageAt)}</span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </section>
 
       <section aria-labelledby="live-heading">
         <SectionHeading

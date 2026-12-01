@@ -363,6 +363,31 @@ export const announcementRecipients = sqliteTable(
   ],
 );
 
+/**
+ * Per-dispatcher archive for the dashboard communication feed. Archiving hides
+ * an item from that dispatcher's feed only; it never removes task-thread
+ * messages or announcement delivery rows. A conversation archived before a
+ * newer message arrives automatically reappears in the feed.
+ */
+export const communicationArchives = sqliteTable(
+  "communication_archives",
+  {
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    itemType: text("item_type", { enum: ["announcement", "message_thread"] }).notNull(),
+    itemId: text("item_id").notNull(),
+    archivedAt: integer("archived_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.itemType, t.itemId] }),
+    index("communication_archives_org_user_idx").on(t.orgId, t.userId),
+  ],
+);
+
 export const locations = sqliteTable(
   "locations",
   {
@@ -565,6 +590,7 @@ export type TaskEvent = typeof taskEvents.$inferSelect;
 export type TaskPhoto = typeof taskPhotos.$inferSelect;
 export type TaskAttachment = typeof taskAttachments.$inferSelect;
 export type Message = typeof messages.$inferSelect;
+export type CommunicationArchive = typeof communicationArchives.$inferSelect;
 export type Location = typeof locations.$inferSelect;
 export type Grievance = typeof grievances.$inferSelect;
 export type GrievanceAttachment = typeof grievanceAttachments.$inferSelect;

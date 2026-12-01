@@ -10,6 +10,7 @@ export const messages = {
   "nav.live": "Live map",
   "nav.grievances": "Grievances",
   "nav.myTasks": "My tasks",
+  "nav.comms": "Comms",
   "nav.myGrievances": "My grievances",
   "nav.profile": "Profile",
   "nav.signOut": "Sign out",

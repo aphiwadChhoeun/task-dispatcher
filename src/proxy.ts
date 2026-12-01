@@ -3,7 +3,7 @@ import { verifySessionToken } from "@/features/auth/session-token";
 
 const COOKIE_NAME = "td_session";
 
-const TASKER_PATHS = ["/my-tasks", "/my-grievances"];
+const TASKER_PATHS = ["/my-tasks", "/my-grievances", "/communication"];
 const DISPATCHER_PATHS = ["/dashboard", "/tasks", "/taskers", "/grievances", "/live", "/announcements"];
 
 function matches(pathname: string, prefixes: string[]): boolean {
@@ -60,5 +60,6 @@ export const config = {
     "/announcements/:path*",
     "/my-tasks/:path*",
     "/my-grievances/:path*",
+    "/communication/:path*",
   ],
 };
